@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>xG próprio</title>
+<meta name="description" content="Um modelo próprio de gols esperados (xG) para a Série A, comparado com o do Sofascore, com a tabela do xG e a pergunta de quem finaliza bem de verdade e quem só teve sorte.">
+<meta name="claude:search" content="Modelo próprio de xG gols esperados do Brasileirão Série A 2020 a 2026 a partir de 70 mil finalizações do Sofascore: distância, ângulo, parte do corpo e situação, calculadora de xG, comparação com o xG do Sofascore, calibração, tabela de pontos esperados pelo xG, quem finaliza acima do esperado, persistência da finalização de times e jogadores e regressão à média.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1210;--surface:#141d1a;--line:#26332e;--fg:#eaf1ee;--muted:#9bada6;--accent:#43c493;--hot:#ff8f6b;--warn:#f2c14e;--away:#6ea8ff;
+--display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--body:Inter,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 var(--body);overflow-x:clip}
+a{color:var(--accent)}
+h1,h2,h3{font-family:var(--display);line-height:1.05;margin:0;font-weight:700}
+h2{font-size:clamp(28px,3.4vw,38px)}
+.band{padding-block:clamp(24px,4vw,52px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.topo{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--muted);padding-top:18px}
+.topo a{color:var(--muted);text-decoration:none}
+header h1{font-size:clamp(34px,5vw,52px);max-width:26ch;margin-top:18px}
+header p,.intro{color:var(--muted);max-width:70ch;margin:12px 0 0}
+.kpis{display:flex;flex-wrap:wrap;gap:18px 44px;margin-top:22px}
+.kpis b{display:block;font:700 44px/1 var(--display)}
+.kpis span{font-size:14px;color:var(--muted);max-width:28ch;display:block}
+.duas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);margin-top:20px;align-items:start}
+@media(max-width:900px){.duas{grid-template-columns:minmax(0,1fr)}}
+.painel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+.painel h3{font-size:24px}
+.sub{font-size:14px;color:var(--muted);margin:2px 0 12px}
+svg{display:block;width:100%;height:auto}
+svg text{font:12px var(--body);fill:var(--muted)}
+.barras{display:grid;gap:3px;margin-top:16px}
+.br{display:grid;grid-template-columns:250px minmax(0,1fr) 56px;gap:10px;align-items:center;font-size:14px;padding:2px 0}
+.br .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.br .n small{color:var(--muted)}
+.br.br-br .n{color:var(--accent);font-weight:600}
+.br .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.trilho{position:relative;height:18px}
+.trilho .bar{position:absolute;top:3px;height:12px;border-radius:3px}
+.trilho .ci{position:absolute;top:8px;height:2px;background:var(--fg);opacity:.5}
+.trilho .zero{position:absolute;top:-2px;bottom:-2px;width:1px;background:var(--fg);opacity:.45}
+.eixo{display:grid;grid-template-columns:250px minmax(0,1fr) 56px;gap:10px;font-size:12px;color:var(--muted)}
+.eixo div{display:flex;justify-content:space-between}
+.filtros{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 10px;align-items:center}
+.filtros select,.filtros input{background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:14px var(--body)}
+.filtros input{width:200px}
+.contagem{font-size:14px;color:var(--muted);margin-left:auto}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font:600 13px var(--body);color:var(--muted);text-align:right;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th.e,td.e{text-align:left}
+td small{color:var(--muted)}
+tr.br-br td{background:rgba(67,196,147,.07)}
+.mais{margin-top:12px;background:none;border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:8px 14px;font:14px var(--body);cursor:pointer}
+.pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;background:var(--line);color:var(--fg)}
+.pill.ok{background:rgba(67,196,147,.2);color:var(--accent)}.pill.ruim{background:rgba(255,143,107,.18);color:var(--hot)}
+.tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:20px}
+@media(max-width:1100px){.tres{grid-template-columns:minmax(0,1fr)}}
+.lista{font-size:14px}.lista td{padding:6px 4px}
+.leg{display:flex;gap:16px;font-size:13px;color:var(--muted);margin-top:8px;flex-wrap:wrap}.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+@media(min-width:601px){.br,.eixo{grid-template-columns:300px minmax(0,1fr) 48px}}
+.mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.mini div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}
+.mini b{display:block;font:700 28px/1 var(--display)}
+.mini span{font-size:13px;color:var(--muted)}
+.seg{display:inline-block;height:10px;border-radius:2px;vertical-align:middle}
+.nota{color:var(--muted);font-size:14px;max-width:80ch}
+.texto p{max-width:80ch}
+.calc{display:grid;gap:12px;margin-top:6px}
+.calc label{display:grid;gap:4px;font-size:14px;color:var(--muted)}
+.calc label b{color:var(--fg);float:right}
+.calc input[type=range]{width:100%;accent-color:var(--accent)}
+.calc select{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:14px var(--body)}
+.resultado{margin:14px 0 6px;display:flex;align-items:baseline;gap:12px}
+.resultado b{font:700 54px/1 var(--display);color:var(--accent)}
+.resultado span{color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <div class="topo"><a href="https://1921riuler.github.io/">@1921riuler</a><span id="atualizado"></span></div>
+  <h1>Um xG feito em casa chega perto do Sofascore e mostra que a pontaria de quem "finaliza bem" quase nunca se repete</h1>
+  <p>Um modelo próprio de gols esperados, treinado nos <span id="n-chutes"></span> chutes da Série A de 2020 a 2026, com posição, parte do corpo e situação de jogo de cada finalização. Cada xG da página vem de um modelo que não viu aquela temporada. Depois, o que ele diz sobre times e jogadores: quem teve sorte, quem vai regredir.</p>
+  <div class="kpis" id="kpis"></div>
+ </div>
+</header>
+
+<section class="band">
+ <div class="wrap">
+  <h2>Quanto vale cada chute</h2>
+  <p class="intro">Probabilidade de gol de uma finalização, a partir de onde ela sai, com que parte do corpo e em que tipo de jogada. Pênaltis valem a taxa média de conversão (<span id="pen"></span>); gols contra ficam fora.</p>
+  <div class="duas">
+   <div class="painel"><h3>Calculadora de xG</h3><p class="sub">Mexa nos controles: o campo de 105 × 68 m, gol de 7,32 m</p>
+    <div class="calc">
+     <label>Distância da linha de fundo <b id="v-prof"></b><input type="range" id="c-prof" min="1" max="35" step="0.5" value="11"></label>
+     <label>Deslocamento lateral do centro <b id="v-lat"></b><input type="range" id="c-lat" min="0" max="25" step="0.5" value="0"></label>
+     <label>Parte do corpo<select id="c-parte"><option value="right-foot">Pé</option><option value="head">Cabeça</option><option value="other">Outra parte</option></select></label>
+     <label>Situação<select id="c-sit">
+       <option value="assisted">Jogada trabalhada (com passe)</option><option value="regular">Jogada simples</option><option value="fast-break">Contra-ataque</option>
+       <option value="corner">Depois de escanteio</option><option value="free-kick">Falta direta</option><option value="set-piece">Outra bola parada</option>
+       <option value="throw-in-set-piece">Lateral</option><option value="penalty">Pênalti</option></select></label>
+    </div>
+    <div class="resultado"><b id="c-xg"></b><span>de chance de gol, ou <span id="c-cada"></span></span></div>
+    <svg id="campo" viewBox="0 0 340 230" role="img" aria-label="Posição do chute no campo"></svg>
+   </div>
+   <div class="painel"><h3>Chutes típicos</h3><p class="sub">xG do modelo</p><div class="scroll"><table id="exemplos" class="lista"></table></div>
+    <h3 style="margin-top:22px">Taxa de gol por distância</h3><p class="sub">Observado e previsto, sem pênaltis</p><div class="scroll"><table id="faixas" class="lista"></table></div></div>
+  </div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
+  <h2>O modelo acerta?</h2>
+  <p class="intro">Erro em chutes que o modelo não viu: cada temporada é prevista por um modelo treinado nas outras seis. O log-loss pune muito quem dá chance baixa ao que acabou virando gol; o AUC mede se o modelo põe os gols à frente dos não-gols (0,5 é sorteio, 1 é perfeito).</p>
+  <div class="duas">
+   <div class="painel"><h3>O que cada informação acrescenta</h3><p class="sub">2020 a 2026, todos os chutes</p><div class="scroll"><table id="niveis" class="lista"></table></div><p class="nota" id="niveis-txt"></p></div>
+   <div class="painel"><h3>Contra o xG do Sofascore</h3><p class="sub" id="comp-sub"></p><div class="scroll"><table id="comp" class="lista"></table></div><p class="nota" id="comp-txt"></p></div>
+  </div>
+  <div class="painel" style="margin-top:20px"><h3>Calibração</h3><p class="sub">Chutes em dez grupos de igual tamanho, do menos ao mais perigoso · quanto cada grupo valia e quanto virou gol</p><div id="cal"></div><div class="leg"><span><i style="background:var(--accent)"></i>Modelo próprio</span><span><i style="background:var(--warn)"></i>Sofascore</span></div></div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
+  <h2>A tabela do xG</h2>
+  <p class="intro">Pontos esperados de cada time, somando o xG dos dois lados em cada jogo e transformando em chance de vitória, empate e derrota (gols de Poisson). Quem fez mais pontos do que o xG sugere teve sorte, ou finalizou e defendeu melhor do que o modelo enxerga.</p>
+  <div class="filtros"><select id="f-ano-t"></select><span class="contagem" id="contagem-t"></span></div>
+  <div class="scroll"><table id="times"></table></div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
+  <h2>Quem finaliza bem, e quem vai regredir</h2>
+  <p class="intro">Gols menos xG, sem pênaltis. Se a pontaria fosse uma qualidade do jogador, quem passou do esperado em um ano passaria de novo no seguinte. Três testes.</p>
+  <div class="tres">
+   <div class="painel"><h3>Times</h3><p class="sub">Correlação de um ano para o seguinte</p><div class="mini" id="p-times"></div><p class="nota" id="p-times-txt"></p></div>
+   <div class="painel"><h3>Jogadores</h3><p class="sub" id="p-jog-sub"></p><div class="mini" id="p-jog"></div><p class="nota" id="p-jog-txt"></p></div>
+   <div class="painel"><h3>1º turno prevê o 2º?</h3><p class="sub">Saldo de gols por jogo no 2º turno, 140 times-temporadas</p><div class="mini" id="p-turno"></div><p class="nota" id="p-turno-txt"></p></div>
+  </div>
+  <h3 style="margin-top:34px">Jogadores por temporada</h3>
+  <p class="intro">"Esperado no ano seguinte" é a estimativa encolhida: a diferença que sobra depois de descontar o que é sorte, em gols extras a cada 100 chutes. Quase sempre perto de zero.</p>
+  <div class="filtros"><select id="f-ano-j"></select><select id="f-ord"><option value="cima">Mais acima do esperado</option><option value="baixo">Mais abaixo do esperado</option></select><input id="f-busca" placeholder="Buscar jogador ou time"><span class="contagem" id="contagem-j"></span></div>
+  <div class="scroll"><table id="jog"></table></div>
+  <button class="mais" id="mais-j">Mostrar mais</button>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap texto">
+  <h2>Como funciona</h2>
+  <p><b>Dados.</b> Mapa de finalizações da Série A de 2020 a 2026 no Sofascore: <span id="n-chutes2"></span> chutes em <span id="n-jogos"></span> jogos, com posição, parte do corpo, situação e resultado. Os gols do mapa batem com os placares, fora um gol em 2023. O xG do Sofascore só existe a partir de 2022 e é usado apenas na comparação. Só as medidas derivadas são publicadas.</p>
+  <p><b>Modelo.</b> Regressão logística: distância ao gol, ângulo em que o gol é visto, parte do corpo, situação de jogo e algumas interações (cabeça e distância, falta e distância). Pênaltis recebem a taxa média; gols contra ficam fora. É deliberadamente simples e não vê o que o Sofascore vê (quem passou a bola, onde estavam os defensores, a pressão no chutador), por isso o modelo dele separa melhor os chutes bons dos ruins.</p>
+  <p><b>Encolhimento.</b> A diferença entre gols e xG de um jogador mistura habilidade e sorte. Com o tamanho da sorte esperada em cada amostra (a soma de p(1−p) dos chutes), estima-se quanto da variação entre jogadores é habilidade, e cada jogador é puxado para a média na proporção da incerteza dele. A estimativa foi testada em pares de temporadas seguidas.</p>
+  <p><b>Limites.</b> O xG não vê o que o modelo não tem: um atacante que sempre chuta com o goleiro adiantado parece "acima do esperado". Habilidade real existe, mas é pequena perto da variação de um ano. Jogadores com poucos chutes ficam de fora (mínimo de 30 nos testes e de 15 na tabela).</p>
+  <p class="nota">Código e método: <a href="https://github.com/1921riuler/base-futebol-br/tree/main/analises/xg">base-futebol-br/analises/xg</a>.</p>
+ </div>
+</section>
+
+<footer class="band">
+ <div class="wrap">Dados: Sofascore (mapa de finalizações) e a base-futebol-br. <a href="https://1921riuler.github.io/">Outros projetos</a>.</div>
+</footer>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = (v, d = 0) => v == null ? '–' : (Math.abs(v) < 0.5 * 10 ** -d ? 0 : v).toLocaleString('pt-BR', {minimumFractionDigits: d, maximumFractionDigits: d});
+const pct = (v, d = 0) => v == null ? '–' : num(v * 100, d) + '%';
+const sg = (v, d = 1) => v == null ? '–' : (v >= 0.5 * 10 ** -d ? '+' : '') + num(v, d);
+const dataBR = s => s ? s.split('-').reverse().join('/') : '';
+const norm = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+let D, mostrarJ = 30;
+
+function xgCalc(prof, lat, parte, sit) {
+  if (sit === 'penalty') return D.p_penalti;
+  const c = Object.fromEntries(D.coeficientes.map(x => [x.nome, x.valor]));
+  const dist = Math.max(Math.hypot(prof, lat), 1), ld = Math.log(dist), ang = Math.atan2(7.32 * prof, prof * prof + lat * lat - 3.66 * 3.66);
+  const cab = parte === 'head' ? 1 : 0, outra = parte === 'other' ? 1 : 0, s = k => sit === k ? 1 : 0;
+  const z = c['constante'] + c['log(distância)'] * ld + c['distância (m)'] * dist + c['ângulo do gol'] * ang + c['cabeça'] * cab + c['outra parte do corpo'] * outra
+    + c['situação: assisted'] * s('assisted') + c['situação: fast-break'] * s('fast-break') + c['situação: corner'] * s('corner') + c['situação: free-kick'] * s('free-kick')
+    + c['situação: set-piece'] * s('set-piece') + c['situação: throw-in-set-piece'] * s('throw-in-set-piece')
+    + c['cabeça × log(distância)'] * cab * ld + c['cabeça × ângulo'] * cab * ang + c['falta × log(distância)'] * s('free-kick') * ld;
+  return 1 / (1 + Math.exp(-z));
+}
+
+function calculadora() {
+  const prof = +$('c-prof').value, lat = +$('c-lat').value, parte = $('c-parte').value, sit = $('c-sit').value;
+  const p = xgCalc(prof, lat, parte, sit);
+  $('v-prof').textContent = num(prof, 1) + ' m'; $('v-lat').textContent = num(lat, 1) + ' m';
+  $('c-xg').textContent = pct(p, 1);
+  $('c-cada').textContent = p >= 0.5 ? `${num(p * 10, 1)} gols a cada 10 chutes` : `1 gol a cada ${num(1 / p, p > 0.1 ? 1 : 0)} chutes`;
+  // campo: gol à esquerda; escala 3,2 px por metro
+  const e = 3.2, x0 = 20, cy = 115, px = x0 + prof * e, py = cy - lat * e;
+  let o = `<rect x="${x0}" y="${cy - 34 * e}" width="${52.5 * e}" height="${68 * e}" fill="#0f1a16" stroke="#26332e"/>`;
+  o += `<rect x="${x0}" y="${cy - 20.15 * e}" width="${16.5 * e}" height="${40.3 * e}" fill="none" stroke="#3a4a43"/><rect x="${x0}" y="${cy - 9.16 * e}" width="${5.5 * e}" height="${18.32 * e}" fill="none" stroke="#3a4a43"/>`;
+  o += `<line x1="${x0}" x2="${x0}" y1="${cy - 3.66 * e}" y2="${cy + 3.66 * e}" stroke="#eaf1ee" stroke-width="4"/><circle cx="${x0 + 11 * e}" cy="${cy}" r="1.5" fill="#3a4a43"/>`;
+  o += `<line x1="${px}" y1="${py}" x2="${x0}" y2="${cy - 3.66 * e}" stroke="#43c493" stroke-opacity=".5"/><line x1="${px}" y1="${py}" x2="${x0}" y2="${cy + 3.66 * e}" stroke="#43c493" stroke-opacity=".5"/>`;
+  o += `<circle cx="${px}" cy="${py}" r="5" fill="#f2c14e"/>`;
+  $('campo').innerHTML = o;
+}
+
+function cabecalho() {
+  const c = D.comparacao, pj = D.persistencia_jogadores, tn = D.previsao_turno;
+  $('atualizado').textContent = 'Atualizado em ' + dataBR(D.atualizado);
+  for (const id of ['n-chutes', 'n-chutes2']) $(id).textContent = num(D.chutes);
+  $('n-jogos').textContent = num(D.jogos);
+  $('pen').textContent = pct(D.p_penalti);
+  $('kpis').innerHTML = [
+    [num(c.proprio.auc, 2) + ' × ' + num(c.sofascore.auc, 2), 'AUC do modelo próprio e do xG do Sofascore, em chutes não vistos'],
+    [num(pj.correlacao.r, 2), 'correlação, de um ano para o seguinte, de quanto o jogador passa do xG'],
+    [pct(pj.fator_medio), 'do desvio de gols sobre xG de um jogador é habilidade, em média; o resto é sorte'],
+    [num(tn.saldo_xg_1o_turno.r, 2) + ' × ' + num(tn.saldo_gols_1o_turno.r, 2), 'o xG do 1º turno prevê o saldo do 2º melhor que os gols do 1º'],
+  ].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join('');
+}
+
+function modelo() {
+  $('exemplos').innerHTML = '<tr><th class="e">Chute</th><th>xG</th></tr>' + D.exemplos.map(x => `<tr><td class="e">${esc(x.rotulo)}</td><td><b>${pct(x.xg, 1)}</b></td></tr>`).join('');
+  $('faixas').innerHTML = '<tr><th class="e">Distância</th><th>Chutes</th><th>Gols</th><th>Observado</th><th>Previsto</th></tr>' +
+    D.faixas_distancia.map(f => `<tr><td class="e">${f.de}${f.ate >= 99 ? '+ m' : ' a ' + f.ate + ' m'}</td><td>${num(f.chutes)}</td><td>${num(f.gols)}</td><td>${pct(f.taxa, 1)}</td><td>${pct(f.previsto, 1)}</td></tr>`).join('');
+  $('niveis').innerHTML = '<tr><th class="e">Modelo</th><th>Log-loss</th><th>AUC</th></tr>' +
+    D.niveis.map((n, i) => `<tr${i === D.niveis.length - 1 ? ' class="br-br"' : ''}><td class="e">${esc(n.nome)}</td><td>${num(n.log_loss, 3)}</td><td>${num(n.auc, 3)}</td></tr>`).join('');
+  const n = D.niveis, ganho = 1 - n[n.length - 1].log_loss / n[0].log_loss;
+  $('niveis-txt').textContent = `Só a distância já explica a maior parte (de ${num(n[0].log_loss, 3)} para ${num(n[1].log_loss, 3)}). Saber a parte do corpo e a situação de jogo é o segundo maior ganho. No total, o erro cai ${pct(ganho)} em relação a só usar a taxa média de gol.`;
+  const c = D.comparacao;
+  $('comp-sub').textContent = `${num(c.chutes)} chutes de 2022 a 2026, anos em que os dois existem`;
+  $('comp').innerHTML = '<tr><th class="e"></th><th>Próprio</th><th>Sofascore</th></tr>' +
+    [['Log-loss (menor é melhor)', c.proprio.log_loss, c.sofascore.log_loss, 3], ['Brier', c.proprio.brier, c.sofascore.brier, 4], ['AUC', c.proprio.auc, c.sofascore.auc, 3], ['Soma do xG', c.proprio.soma, c.sofascore.soma, 0]]
+      .map(([r, a, b, d]) => `<tr><td class="e">${r}</td><td>${num(a, d)}</td><td>${num(b, d)}</td></tr>`).join('') + `<tr><td class="e">Gols de verdade</td><td colspan="2"><b>${num(c.gols)}</b></td></tr>`;
+  const red = (c.referencia.log_loss - c.proprio.log_loss) / (c.referencia.log_loss - c.sofascore.log_loss);
+  $('comp-txt').textContent = `O Sofascore separa melhor os chutes bons dos ruins: ele enxerga o que a posição não mostra, como quem deu o passe e onde estavam os defensores. O modelo próprio fica com ${pct(red)} da melhora dele sobre a taxa média, usando só onde, com que parte do corpo e em que situação. O xG do Sofascore soma ${num((c.sofascore.soma / c.gols - 1) * 100, 1)}% a mais que os gols reais; o nosso, ${num((c.proprio.soma / c.gols - 1) * 100, 1)}%.`;
+}
+
+function calibracao() {
+  const W = 760, H = 300, l = 46, r = 14, t = 12, b = 38;
+  const A = D.calibracao.proprio, B = D.calibracao.sofascore, mx = Math.max(...A.map(f => f.previsto), ...B.map(f => f.previsto), ...A.map(f => f.observado), ...B.map(f => f.observado)) * 1.08;
+  const x = p => l + p / mx * (W - l - r), y = p => H - b - p / mx * (H - t - b);
+  let o = '';
+  for (let p = 0; p <= mx; p += 0.05) o += `<line x1="${x(p)}" x2="${x(p)}" y1="${t}" y2="${H - b}" stroke="#26332e"/><line x1="${l}" x2="${W - r}" y1="${y(p)}" y2="${y(p)}" stroke="#26332e"/>
+    <text x="${x(p)}" y="${H - b + 16}" text-anchor="middle">${num(p * 100)}%</text><text x="${l - 6}" y="${y(p) + 4}" text-anchor="end">${num(p * 100)}%</text>`;
+  o += `<line x1="${x(0)}" y1="${y(0)}" x2="${x(mx)}" y2="${y(mx)}" stroke="#9bada6" stroke-dasharray="4 4"/>`;
+  o += `<text x="${(l + W - r) / 2}" y="${H - 4}" text-anchor="middle">chance prevista (média do grupo)</text><text transform="translate(12 ${(t + H - b) / 2}) rotate(-90)" text-anchor="middle">virou gol</text>`;
+  for (const [F, cor, nome] of [[B, 'var(--warn)', 'Sofascore'], [A, 'var(--accent)', 'Modelo próprio']]) {
+    o += `<polyline fill="none" stroke="${cor}" stroke-width="2" points="${F.map(f => x(f.previsto) + ',' + y(f.observado)).join(' ')}"/>`;
+    o += F.map(f => `<circle cx="${x(f.previsto)}" cy="${y(f.observado)}" r="4.5" fill="${cor}"><title>${nome}: previu ${pct(f.previsto, 1)}, virou gol ${pct(f.observado, 1)} (${num(f.n)} chutes)</title></circle>`).join('');
+  }
+  $('cal').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Calibração do xG próprio e do Sofascore">${o}</svg>`;
+}
+
+function times() {
+  const ano = +$('f-ano-t').value, L = D.times.filter(r => r.ano === ano).sort((a, b) => a.pos - b.pos);
+  $('contagem-t').textContent = 'Posição real × posição pelo xG';
+  $('times').innerHTML = '<tr><th class="e">Time</th><th>Pos.</th><th>Pontos</th><th>Pos. xG</th><th>Pontos esperados</th><th>Diferença</th><th>Gols pró</th><th>xG pró</th><th>Gols contra</th><th>xG contra</th></tr>' +
+    L.map(r => { const d = r.pts - r.xpts, dp = r.xpos - r.pos;
+      return `<tr><td class="e">${esc(r.time)}</td><td>${r.pos}</td><td><b>${r.pts}</b></td><td>${r.xpos} ${dp ? `<small style="color:var(--${dp > 0 ? 'accent' : 'hot'})">${dp > 0 ? '▲' : '▼'}${Math.abs(dp)}</small>` : ''}</td><td>${num(r.xpts, 1)}</td>
+        <td style="color:var(--${d > 4 ? 'accent' : d < -4 ? 'hot' : 'muted'})">${sg(d)}</td><td>${r.gf}</td><td>${num(r.xgf, 1)}</td><td>${r.ga}</td><td>${num(r.xga, 1)}</td></tr>`; }).join('');
+}
+
+function persistencia() {
+  const P = D.persistencia_times, J = D.persistencia_jogadores, T = D.previsao_turno;
+  const card = (r, rot) => `<div><b>${num(r.r, 2)}</b><span>${rot} · ${num(r.ic90[0], 2)} a ${num(r.ic90[1], 2)}</span></div>`;
+  $('p-times').innerHTML = card(P.finalizacao, 'finalização: gols − xG') + card(P.defesa, 'defesa: gols sofridos − xG cedido') + card(P.criacao, 'xG criado por jogo') + card(P.cedido, 'xG cedido por jogo');
+  $('p-times-txt').textContent = 'O que um time cria e cede se repete bastante de um ano para o outro (0,5); o quanto ele passa ou fica abaixo do xG não se repete (perto de zero). Faixa de 90% ao lado de cada número.';
+  $('p-jog-sub').textContent = `${J.jogadores_pares} pares de temporadas seguidas, ${J.minimo_chutes}+ chutes sem pênalti em cada`;
+  $('p-jog').innerHTML = card(J.correlacao, 'correlação ano a ano') +
+    `<div><b>${num(J.sd_habilidade * 100, 1)}</b><span>gols extras por 100 chutes de habilidade (desvio-padrão), contra ${num(J.sd_so_sorte * 100, 1)} só de sorte</span></div>` +
+    `<div><b>${num(J.erro_quadratico.encolhido / J.erro_quadratico.zero, 2)}×</b><span>erro de prever o ano seguinte pela estimativa encolhida, em relação a só usar o xG (1 = igual)</span></div>` +
+    `<div><b>${num(J.erro_quadratico.bruto / J.erro_quadratico.zero, 2)}×</b><span>o mesmo, usando a diferença bruta do ano: pior que ignorá-la</span></div>`;
+  $('p-jog-txt').textContent = `Quem passou muito do xG num ano, no seguinte voltou, em média, a ${pct(J.inclinacao)} da diferença. A estimativa encolhida pega o pouco de habilidade que existe e quase empata com ignorar a diferença.`;
+  $('p-turno').innerHTML = card(T.saldo_xg_1o_turno, 'saldo de xG do 1º turno') + card(T.saldo_gols_1o_turno, 'saldo de gols do 1º turno');
+  $('p-turno-txt').textContent = 'O xG do 1º turno prevê o saldo de gols do 2º um pouco melhor que os próprios gols do 1º, mas as faixas se sobrepõem: com 140 times-temporadas a diferença não é firme.';
+}
+
+function jogadores() {
+  const ano = +$('f-ano-j').value, o = $('f-ord').value, q = norm($('f-busca').value.trim());
+  let L = D.jogadores.filter(x => x.ano === ano && x.chutes >= 30);
+  if (q) L = L.filter(x => norm(x.jogador + ' ' + x.time).includes(q));
+  L.sort((a, b) => o === 'cima' ? b.dif - a.dif : a.dif - b.dif);
+  $('contagem-j').textContent = `${num(L.length)} jogadores com 30 chutes ou mais`;
+  $('jog').innerHTML = '<tr><th class="e">#</th><th class="e">Jogador</th><th class="e">Time</th><th>Chutes</th><th>Gols</th><th>xG</th><th>Gols − xG</th><th>Por 100 chutes</th><th>Esperado no ano seguinte (por 100)</th><th>Pênaltis</th></tr>' +
+    L.slice(0, mostrarJ).map((x, i) => `<tr><td class="e">${i + 1}</td><td class="e">${esc(x.jogador)}</td><td class="e"><small>${esc(x.time)}</small></td><td>${x.chutes}</td><td><b>${x.gols}</b></td><td>${num(x.xg, 1)}</td><td>${sg(x.dif)}</td>
+      <td>${sg(x.dif / x.chutes * 100)}</td><td><b>${sg(x.habilidade * 100)}</b></td><td>${x.penaltis ? `${x.gols_penalti}/${x.penaltis}` : ''}</td></tr>`).join('');
+  $('mais-j').style.display = L.length > mostrarJ ? '' : 'none';
+}
+
+fetch('dados.json', {cache: 'no-cache'}).then(r => r.json()).then(d => {
+  D = d;
+  const anos = [...D.anos].sort((a, b) => b - a);
+  for (const id of ['f-ano-t', 'f-ano-j']) $(id).innerHTML = anos.map(a => `<option>${a}</option>`).join('');
+  for (const id of ['c-prof', 'c-lat', 'c-parte', 'c-sit']) $(id).addEventListener('input', calculadora);
+  $('f-ano-t').addEventListener('change', times);
+  $('f-ano-j').addEventListener('change', () => { mostrarJ = 30; jogadores(); });
+  $('f-ord').addEventListener('change', () => { mostrarJ = 30; jogadores(); });
+  $('f-busca').addEventListener('input', () => { mostrarJ = 30; jogadores(); });
+  $('mais-j').addEventListener('click', () => { mostrarJ += 50; jogadores(); });
+  cabecalho(); modelo(); calibracao(); calculadora(); times(); persistencia(); jogadores();
+});
+</script>
+<script data-goatcounter="https://1921riuler.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>
